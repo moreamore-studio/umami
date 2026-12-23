@@ -864,7 +864,9 @@ export function getSchema() {
 const POOL_OPTIONS = {
   max: 2,
   idleTimeoutMillis: 10_000,
-  connectionTimeoutMillis: 10_000,
+  // This also covers the wait for a free place in the pool: too short, and a visit is lost
+  // while two slow reports hold both connections.
+  connectionTimeoutMillis: 30_000,
 };
 
 function getClient() {
