@@ -859,6 +859,14 @@ export function getSchema() {
   return connectionUrl.searchParams.get('schema');
 }
 
+// On serverless every running instance opens its own pool, and in session mode each connection
+// stays taken on the database: the default of 10 used up a small instance on its own.
+const POOL_OPTIONS = {
+  max: 2,
+  idleTimeoutMillis: 10_000,
+  connectionTimeoutMillis: 10_000,
+};
+
 function getClient() {
   const url = process.env.DATABASE_URL;
   const replicaUrl = process.env.DATABASE_REPLICA_URL;
@@ -870,7 +878,7 @@ function getClient() {
 
   const schema = getSchema();
 
-  const baseAdapter = new PrismaPg({ connectionString: url }, { schema });
+  const baseAdapter = new PrismaPg({ connectionString: url, ...POOL_OPTIONS }, { schema });
 
   const baseClient = new PrismaClient({
     adapter: baseAdapter,
@@ -888,7 +896,7 @@ function getClient() {
     return baseClient;
   }
 
-  const replicaAdapter = new PrismaPg({ connectionString: replicaUrl }, { schema });
+  const replicaAdapter = new PrismaPg({ connectionString: replicaUrl, ...POOL_OPTIONS }, { schema });
 
   const replicaClient = new PrismaClient({
     adapter: replicaAdapter,
